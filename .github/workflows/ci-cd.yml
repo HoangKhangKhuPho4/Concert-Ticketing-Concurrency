@@ -93,6 +93,10 @@ jobs:
           image: ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }}/ticketflow-be:${{ github.sha }}
           region: ${{ env.REGION }}
           flags: '--allow-unauthenticated --concurrency=100 --max-instances=5'
+          secrets: |
+            DATABASE_URL=DATABASE_URL:latest
+            DB_USER=DB_USER:latest
+            DB_PASSWORD=DB_PASSWORD:latest
 
       - name: Deploy Frontend to Cloud Run
         uses: google-github-actions/deploy-cloud-run@v2

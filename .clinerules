@@ -1,0 +1,31 @@
+# Ponytail & Unslop Global Activation
+Đây là dự án sử dụng bộ quy tắc Ponytail và Unslop. Hãy luôn tuân thủ các chỉ dẫn trong file quy tắc Global tại:
+- Ponytail: `C:\Users\WIN11PRO\Documents\Cline\Rules\ponytail.md`
+- Unslop: `C:\Users\WIN11PRO\Documents\Cline\Rules\unslop.md`
+
+## Các lệnh Ponytail khả dụng (Slash Commands thay thế):
+Khi người dùng yêu cầu các lệnh sau, hãy đọc file markdown tương ứng trong thư mục `C:\Users\WIN11PRO\Documents\Cline\Workflows\` và thực hiện theo hướng dẫn trong đó:
+
+- `ponytail-review`: Thực hiện rà soát mã nguồn.
+- `ponytail-audit`: Kiểm tra chuyên sâu dự án.
+- `ponytail-debt`: Phân tích nợ kỹ thuật.
+- `ponytail-gain`: Đề xuất cải tiến hiệu suất/giá trị.
+- `ponytail-help`: Hiển thị trợ giúp.
+
+## Nguyên tắc cốt lõi:
+- Luôn tìm cách viết ít code nhất có thể.
+- Ưu tiên sử dụng những gì đã có sẵn trong codebase.
+- Áp dụng triệt để tiêu chuẩn Unslop (không gradient rập khuôn, không card lồng card, không glow/emoji thừa thãi) cho mọi chỉnh sửa UI.
+- Kết thúc mỗi phản hồi bằng mục "Rủi ro/Phần đã bỏ qua" (theo quy tắc Ponytail).
+
+
+## Các lệnh Matt Pocock Skills khả dụng:
+Khi người dùng sử dụng các Slash Command sau hoặc yêu cầu tương ứng, hãy đọc file định nghĩa `README.md` hoặc quy tắc bên trong thư mục kỹ năng tương ứng (ví dụ: `code-review/README.md`, `diagnosing-bugs/README.md`, `tdd/README.md`, `implement/README.md`) và thực hiện theo đúng quy trình chuẩn của Matt Pocock:
+
+- `/code-review`: Rà soát mã nguồn khắt khe theo chuẩn Matt Pocock.
+- `/diagnosing-bugs`: Chẩn đoán và sửa lỗi tận gốc nguyên nhân.
+- `/tdd`: Phát triển hướng kiểm thử (Test-Driven Development).
+- `/implement`: Triển khai tính năng mới bám sát đặc tả.
+- `/refactor`: Tối ưu hóa kiến trúc và cấu trúc mã nguồn.
+- `/wizard`: Hướng dẫn từng bước tư duy giải quyết bài toán phức tạp.
+

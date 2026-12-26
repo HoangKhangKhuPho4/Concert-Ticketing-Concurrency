@@ -16,4 +16,5 @@ COPY --from=builder /build/target/*.jar app.jar
 ENV PORT=8080
 EXPOSE 8080
 
-ENTRYPOINT ["sh", "-c", "java -jar app.jar --server.port=${PORT}"]
+CMD ["sh", "-c", "echo 'Starting Spring Boot application on port $PORT...' && java -jar app.jar --server.port=${PORT}"]
+

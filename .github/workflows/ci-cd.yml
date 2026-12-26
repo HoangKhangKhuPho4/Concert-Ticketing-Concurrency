@@ -92,7 +92,13 @@ jobs:
           service: ticketflow-backend
           image: ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }}/ticketflow-be:${{ github.sha }}
           region: ${{ env.REGION }}
-          flags: '--allow-unauthenticated --concurrency=100 --max-instances=5'
+          flags: >-
+            --allow-unauthenticated 
+            --concurrency=100 
+            --max-instances=5 
+            --memory=1Gi 
+            --cpu=1 
+            --timeout=300
           secrets: |
             DATABASE_URL=DATABASE_URL:latest
             DB_USER=DB_USER:latest

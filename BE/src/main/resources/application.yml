@@ -86,7 +86,7 @@ app:
     access-token-expiration: ${JWT_ACCESS_EXPIRATION:900}
     refresh-token-expiration-days: ${JWT_REFRESH_EXPIRATION_DAYS:7}
   frontend:
-    origin: ${FRONTEND_ORIGIN:*}
+    origin: ${FRONTEND_ORIGIN:https://ticketflow-frontend-229322089895.asia-southeast1.run.app}
   payment:
     webhook-secret: ${PAYMENT_WEBHOOK_SECRET:}
     mock-enabled: ${MOCK_PAYMENTS_ENABLED:false}

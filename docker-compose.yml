@@ -8,6 +8,7 @@ services:
       MYSQL_USER: ${MYSQL_USER:-app_user}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-app_password}
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_password}
+      TZ: Asia/Ho_Chi_Minh
     ports:
       - "${MYSQL_PORT:-3306}:3306"
     volumes:
@@ -64,7 +65,7 @@ services:
       replicas: 2
     environment:
       - SERVER_PORT=8080
-      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-concert_ticketing}?useSSL=false&allowPublicKeyRetrieval=true&useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-concert_ticketing}?useSSL=false&allowPublicKeyRetrieval=true&useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Ho_Chi_Minh
       - SPRING_DATASOURCE_USERNAME=${MYSQL_USER:-app_user}
       - SPRING_DATASOURCE_PASSWORD=${MYSQL_PASSWORD:-app_password}
       - SPRING_DATA_REDIS_HOST=redis
@@ -72,6 +73,7 @@ services:
       - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka:9092
       - PAYMENT_WEBHOOK_SECRET=${PAYMENT_WEBHOOK_SECRET:-replace-with-a-random-secret-of-at-least-32-characters}
       - MOCK_PAYMENTS_ENABLED=${MOCK_PAYMENTS_ENABLED:-true}
+      - TZ=Asia/Ho_Chi_Minh
     depends_on:
       mysql:
         condition: service_healthy

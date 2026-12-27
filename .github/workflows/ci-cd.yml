@@ -1,19 +1,10 @@
-name: TicketFlow GCP CI/CD Pipeline
+name: TicketFlow GCE CI/CD Pipeline
 
 on:
   push:
     branches: [ main, develop ]
   pull_request:
     branches: [ main, develop ]
-
-permissions:
-  contents: read
-  id-token: write
-
-env:
-  PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
-  REGION: asia-southeast1
-  REPOSITORY: ticketflow-repo
 
 jobs:
   build-and-test:
@@ -47,62 +38,22 @@ jobs:
           npm ci
           npm run build
 
-  deploy-to-gcp:
+  deploy-to-gce:
     needs: build-and-test
     runs-on: ubuntu-latest
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
 
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Authenticate to Google Cloud (OIDC)
-        uses: google-github-actions/auth@v2
+      - name: Deploy to Google Compute Engine via SSH
+        uses: appleboy/ssh-action@v1.0.3
         with:
-          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
-          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          host: ${{ secrets.VM_HOST }}
+          username: ${{ secrets.VM_USER }}
+          key: ${{ secrets.VM_SSH_KEY }}
+          script: |
+            cd /home/ubuntu/Concert-Ticketing-Concurrency
+            git pull origin main
+            docker compose up -d --build --remove-orphans
+            docker image prune -f
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Authenticate Docker to GAR
-        run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
-
-      - name: Build and Push Backend Docker Image
-        uses: docker/build-push-action@v5
-        with:
-          context: ./BE
-          push: true
-          tags: ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }}/ticketflow-be:${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      - name: Build and Push Frontend Docker Image
-        uses: docker/build-push-action@v5
-        with:
-          context: ./FE
-          push: true
-          tags: ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }}/ticketflow-fe:${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      - name: Deploy Backend to Cloud Run
-        uses: google-github-actions/deploy-cloudrun@v2
-        with:
-          service: ticketflow-backend
-          image: ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }}/ticketflow-be:${{ github.sha }}
-          region: ${{ env.REGION }}
-          flags: '--allow-unauthenticated --concurrency=100 --max-instances=5 --memory=1Gi --cpu=1 --timeout=300 --port=8080'
-          secrets: |
-            DATABASE_URL=DATABASE_URL:latest
-            DB_USER=DB_USER:latest
-            DB_PASSWORD=DB_PASSWORD:latest
-
-      - name: Deploy Frontend to Cloud Run
-        uses: google-github-actions/deploy-cloudrun@v2
-        with:
-          service: ticketflow-frontend
-          image: ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.REPOSITORY }}/ticketflow-fe:${{ github.sha }}
-          region: ${{ env.REGION }}
-          flags: '--allow-unauthenticated --concurrency=80 --max-instances=3'
 

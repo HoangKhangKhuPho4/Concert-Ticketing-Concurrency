@@ -1,56 +1,39 @@
-# Hướng Dẫn Thiết Lập CI/CD Pipeline trên GCP (Google Cloud Platform)
+# Hướng Dẫn Thiết Lập CI/CD Pipeline & Hạ Tầng trên Google Compute Engine (GCE)
 
 ## 1. Tổng quan kiến trúc
-Pipeline mới được thiết kế hoàn toàn theo chuẩn Cloud-Native và Serverless, chuyển đổi từ AWS sang GCP để tối ưu hóa chi phí và tận dụng các dịch vụ mạnh mẽ:
-- **Xác thực bảo mật:** Sử dụng OIDC (OpenID Connect) qua Workload Identity Federation (không lộ IAM JSON Keys).
-- **Lưu trữ Image:** Google Artifact Registry (GAR).
-- **Hạ tầng chạy ứng dụng:** Google Cloud Run (Serverless, tự động co giãn theo tải đồng thời).
-- **Cơ sở dữ liệu:** TiDB Cloud Serverless MySQL (tương thích MySQL, tối ưu cho bài toán đặt vé đồng thời).
+Hệ thống được chuyển đổi từ mô hình Serverless (Cloud Run) sang **Single-VM Multi-Container trên Google Compute Engine** nhằm đạt độ trễ nội bộ cực thấp (<1ms) cho bài toán bán vé concert chịu tải cao (high-concurrency, chống race condition và overselling), loại bỏ Cold Start của JVM và tối ưu chi phí vận hành.
+
+- **DNS & SSL:** DuckDNS (`ticketflow-khang.duckdns.org`) phân giải tên miền về External IP của GCE VM, kết hợp Certbot (Let's Encrypt) cấp chứng chỉ SSL/TLS.
+- **Compute Engine VM:** `e2-standard-2` (Ubuntu LTS, 50GB Disk) chạy Docker Engine và Docker Compose.
+- **CI/CD Pipeline:** GitHub Actions build code, chạy tests, và kết nối qua SSH (`appleboy/ssh-action`) để tự động cập nhật container (`git pull` & `docker compose up -d --build`).
 
 ---
 
-## 2. Các bước chuẩn bị trên GCP Console (Chạy một lần)
+## 2. Các thành phần trong Docker Compose Network (`ticketflow-net`)
+1. **Nginx Reverse Proxy (`nginx:alpine`):** Cổng `80` (redirect sang HTTPS) & `443` (SSL Termination). Điều hướng `/api/` tới cụm Backend và `/` tới Frontend.
+2. **Frontend Container (`frontend`):** Web tĩnh phục vụ giao diện người dùng.
+3. **Backend Cluster (`backend` - Replicas: 2):** Spring Boot (cổng `8080`) xử lý nghiệp vụ đặt vé đồng thời.
+4. **Redis (`redis:7.2-alpine`):** Cổng `6379`, quản lý Distributed Lock / Temporary Seat Holds với độ trễ <1ms.
+5. **MySQL (`mysql:8.0`):** Cổng `3306`, lưu trữ bền vững dữ liệu sự kiện và đơn hàng.
+6. **Apache Kafka (`apache/kafka:3.7.0` - KRaft Mode):** Cổng `9092`, xử lý bất đồng bộ sự kiện đơn hàng.
 
-### Bước A: Tạo Project & Kích hoạt API
-1. Tạo Project trên GCP (ví dụ: `ticketflow-gcp`).
-2. Kích hoạt các API cần thiết:
-   - Artifact Registry API
-   - Cloud Run API
-   - Secret Manager API
+---
 
-### Bước B: Tạo Artifact Registry Repository
-```bash
-gcloud artifacts repositories create ticketflow-repo \
-    --repository-format=docker \
-    --location=asia-southeast1 \
-    --description="TicketFlow Docker Repository"
-```
+## 3. Cấu hình GitHub Secrets cho SSH Deployment
+Tại repository GitHub (`Settings -> Secrets and variables -> Actions`), cấu hình các Secret sau:
+- `VM_HOST`: External IP của Google Compute Engine VM.
+- `VM_USER`: SSH Username (ví dụ: `ubuntu`).
+- `VM_SSH_KEY`: Nội dung Private Key (`.pem` hoặc ed25519) để kết nối SSH vào VM.
 
-### Bước C: Thiết lập Workload Identity Federation (OIDC) cho GitHub Actions
-1. Tạo một Service Account:
+---
+
+## 4. Luồng CI/CD tự động (`.github/workflows/ci-cd.yml`)
+1. **CI Test Stage:** Thiết lập JDK 21 chạy Maven Unit/Integration Tests cho `BE`, và Node.js 20 build `FE`.
+2. **CD Deploy Stage:** Khi push lên nhánh `main`, GitHub Actions sử dụng SSH key kết nối vào VM, thực hiện:
    ```bash
-   gcloud iam service-accounts create github-deployer \
-       --display-name="GitHub Actions Deployer"
+   cd /path/to/Concert-Ticketing-Concurrency
+   git pull origin main
+   docker compose up -d --build
+   docker image prune -f
    ```
-2. Cấp các quyền cần thiết cho Service Account:
-   - `Artifact Registry Administrator` (`roles/artifactregistry.admin`)
-   - `Cloud Run Admin` (`roles/run.admin`)
-   - `Service Account User` (`roles/iam.serviceAccountUser`)
-3. Tạo Workload Identity Pool và Provider liên kết với tài khoản GitHub của bạn theo tài liệu chuẩn của `google-github-actions/auth`.
 
----
-
-## 3. Cấu hình GitHub Secrets
-Tại repository GitHub của bạn (`Settings -> Secrets and variables -> Actions`), hãy thêm các Secret sau:
-- `GCP_PROJECT_ID`: ID dự án GCP của bạn.
-- `GCP_WIF_PROVIDER`: Đường dẫn WIF Provider (ví dụ: `projects/123456/locations/global/workloadIdentityPools/...`).
-- `GCP_SERVICE_ACCOUNT`: Email của Service Account (`github-deployer@...iam.gserviceaccount.com`).
-
----
-
-## 4. Kiểm tra mã nguồn CI/CD Workflow
-File cấu hình GitHub Actions đã được cập nhật chuẩn xác tại `.github/workflows/ci-cd.yml`, thực hiện:
-1. **Build & Test tự động** cả Backend (Maven) và Frontend (Node.js/Vite).
-2. **Xác thực OIDC bảo mật tuyệt đối**.
-3. **Build & Push Docker images** lên Google Artifact Registry.
-4. **Deploy tự động** lên Google Cloud Run với cấu hình concurrency tối ưu.

@@ -44,7 +44,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
 
     steps:
-      - name: Deploy to Google Compute Engine via SSH
+       - name: Deploy to Google Compute Engine via SSH
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.VM_HOST }}
@@ -53,6 +53,7 @@ jobs:
           script: |
             set -e
             cd ~/Concert-Ticketing-Concurrency
-            git pull origin main
+            git fetch origin main
+            git reset --hard origin/main
             docker compose up -d --build --scale backend=2 --remove-orphans
             docker image prune -f

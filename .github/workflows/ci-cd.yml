@@ -45,15 +45,16 @@ jobs:
 
     steps:
       - name: Deploy to Google Compute Engine via SSH
-        uses: appleboy/ssh-action@v1.2.0
+        uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.VM_HOST }}
           username: ${{ secrets.VM_USER }}
           key: ${{ secrets.VM_SSH_KEY }}
           script: |
-            set -e
             cd ~/Concert-Ticketing-Concurrency
-            git fetch origin main
-            git reset --hard origin/main
-            docker compose up -d --build --scale backend=2 --remove-orphans
+            git stash
+            git pull origin main
+            # Lệnh cập nhật file .env tự động
+            sed -i 's|^APP_FRONTEND_ORIGIN=.*|APP_FRONTEND_ORIGIN=${{ secrets.APP_FRONTEND_ORIGIN }}|' .env || echo "APP_FRONTEND_ORIGIN=${{ secrets.APP_FRONTEND_ORIGIN }}" >> .env
+            docker compose up -d --build --remove-orphans
             docker image prune -f

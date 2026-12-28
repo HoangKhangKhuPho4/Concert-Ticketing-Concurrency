@@ -157,24 +157,17 @@ public class BookingController {
             @RequestBody String payload) {
         try {
             com.stripe.model.Event event = stripeService.constructWebhookEvent(payload, sigHeader);
-            if ("payment_intent.succeeded".equals(event.getType())) {
-                com.stripe.model.PaymentIntent paymentIntent = (com.stripe.model.PaymentIntent) event.getDataObjectDeserializer().getObject().orElse(null);
-                if (paymentIntent != null && paymentIntent.getMetadata() != null) {
-                    String idempotencyKey = paymentIntent.getMetadata().get("idempotencyKey");
-                    String bookingIdStr = paymentIntent.getMetadata().get("bookingId");
-                    if (idempotencyKey != null && bookingIdStr != null) {
-                        Long bookingId = Long.valueOf(bookingIdStr);
-                        BigDecimal amountPaid = BigDecimal.valueOf(paymentIntent.getAmount());
-                        
-                        // Handle cent conversion for confirmPayment
-                        String currency = paymentIntent.getCurrency();
-                        if (!isZeroDecimal(currency)) {
-                            amountPaid = amountPaid.divide(BigDecimal.valueOf(100));
-                        }
-
-                        PaymentWebhookRequest webhookRequest = new PaymentWebhookRequest(bookingId, idempotencyKey, amountPaid);
-                        return bookingService.confirmPayment(webhookRequest);
-                    }
+            if ("checkout.session.completed".equals(event.getType())) {
+                com.stripe.model.checkout.Session session = (com.stripe.model.checkout.Session)
+                        event.getDataObjectDeserializer().getObject().orElse(null);
+                if (session != null && "paid".equalsIgnoreCase(session.getPaymentStatus())) {
+                    return confirmStripePayment(session.getMetadata(), session.getAmountTotal(), session.getCurrency());
+                }
+            } else if ("payment_intent.succeeded".equals(event.getType())) {
+                com.stripe.model.PaymentIntent paymentIntent = (com.stripe.model.PaymentIntent)
+                        event.getDataObjectDeserializer().getObject().orElse(null);
+                if (paymentIntent != null) {
+                    return confirmStripePayment(paymentIntent.getMetadata(), paymentIntent.getAmount(), paymentIntent.getCurrency());
                 }
             }
             return new PaymentWebhookResponse(null, "IGNORED", "IGNORED");
@@ -183,6 +176,24 @@ public class BookingController {
         } catch (Exception e) {
             throw new RuntimeException("Stripe webhook error: " + e.getMessage(), e);
         }
+    }
+
+    private PaymentWebhookResponse confirmStripePayment(
+            java.util.Map<String, String> metadata, Long rawAmount, String currency) {
+        if (metadata == null || rawAmount == null) {
+            return new PaymentWebhookResponse(null, "IGNORED", "IGNORED");
+        }
+        String idempotencyKey = metadata.get("idempotencyKey");
+        String bookingIdStr = metadata.get("bookingId");
+        if (idempotencyKey == null || bookingIdStr == null) {
+            return new PaymentWebhookResponse(null, "IGNORED", "IGNORED");
+        }
+        Long bookingId = Long.valueOf(bookingIdStr);
+        BigDecimal amountPaid = BigDecimal.valueOf(rawAmount);
+        if (!isZeroDecimal(currency)) {
+            amountPaid = amountPaid.divide(BigDecimal.valueOf(100));
+        }
+        return bookingService.confirmPayment(new PaymentWebhookRequest(bookingId, idempotencyKey, amountPaid));
     }
 
     private boolean isZeroDecimal(String currency) {

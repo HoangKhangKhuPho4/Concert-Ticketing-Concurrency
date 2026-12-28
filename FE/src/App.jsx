@@ -244,26 +244,41 @@ export default function App() {
     };
     restoreSession();
   }, []);
+  // Poll booking status after Stripe Checkout redirects back with ?payment=success
   useEffect(() => {
     const queryParams = new URLSearchParams(window.location.search);
     const paymentStatus = queryParams.get('payment');
     const bookingIdParam = queryParams.get('bookingId');
-    if (paymentStatus === 'success' && bookingIdParam) {
-      bookingApi.get(bookingIdParam).then((b) => {
-        if (b) {
+    if (paymentStatus !== 'success' || !bookingIdParam) return;
+
+    let isCancelled = false;
+    const pollBookingStatus = async (retriesLeft = 8) => {
+      if (isCancelled) return;
+      try {
+        const b = await bookingApi.get(bookingIdParam);
+        const status = b?.status || b?.bookingStatus;
+        if (status === 'PAID' || status === 'SUCCESS') {
           setBookingConfirmation({
-            orderCode: `#TFL-${b.bookingId}`,
+            orderCode: `#TFL-${b.bookingId || bookingIdParam}`,
             items: [],
-            quantity: 1,
-            finalTotal: b.totalAmount,
+            quantity: b.ticketIds?.length || 1,
+            finalTotal: b.totalAmount || 0,
             paymentMethod: 'stripe',
             recipient: { fullName: b.userName || 'Khách hàng', email: b.userEmail || '', phone: '' },
             event: { title: b.eventTitle || 'Sự kiện âm nhạc', venue: b.venueName || '', dateDisplay: b.startDate || '' }
           });
           window.history.replaceState({}, document.title, window.location.pathname);
+          return;
         }
-      }).catch(() => {});
-    }
+      } catch {
+        // Retry while webhook or auth session settles
+      }
+      if (retriesLeft > 0 && !isCancelled) {
+        setTimeout(() => pollBookingStatus(retriesLeft - 1), 1500);
+      }
+    };
+    pollBookingStatus(8);
+    return () => { isCancelled = true; };
   }, []);
 
   // Server-side filtering: when any filter is active, we refetch
@@ -495,7 +510,7 @@ export default function App() {
     let result;
     if (paymentMethod === 'stripe') {
       try {
-        const res = await bookingApi.createStripeIntent(checkoutData.bookingId, 'usd');
+        const res = await bookingApi.createStripeIntent(checkoutData.bookingId, 'vnd');
         if (res.checkoutUrl) {
           // CHUYỂN HƯỚNG SANG TRANG THANH TOÁN THẬT CỦA STRIPE
           window.location.href = res.checkoutUrl;

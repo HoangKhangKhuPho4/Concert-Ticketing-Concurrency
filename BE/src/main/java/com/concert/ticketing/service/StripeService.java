@@ -60,6 +60,12 @@ public class StripeService {
                 .setClientReferenceId(String.valueOf(bookingId))
                 .putMetadata("bookingId", String.valueOf(bookingId))
                 .putMetadata("idempotencyKey", idempotencyKey)
+                .setPaymentIntentData(
+                        SessionCreateParams.PaymentIntentData.builder()
+                                .putMetadata("bookingId", String.valueOf(bookingId))
+                                .putMetadata("idempotencyKey", idempotencyKey)
+                                .build()
+                )
                 .addLineItem(
                         SessionCreateParams.LineItem.builder()
                                 .setQuantity(1L)

@@ -78,7 +78,9 @@ public class SecurityConfig {
                                 "/api/v1/auth/reset-password").permitAll()
                         .requestMatchers("/api/v1/admin/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_ORGANIZER")
                         .requestMatchers(HttpMethod.GET, "/api/v1/events/**", "/api/v1/blogs/**", "/api/v1/voting/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/payments/webhook").permitAll()
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/v1/payments/webhook",
+                                "/api/v1/payments/stripe/webhook").permitAll()
                         .requestMatchers("/api/v1/health", "/swagger-ui/**",
                                 "/v3/api-docs/**", "/error").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()

@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Alert,
   Box,
@@ -49,16 +49,25 @@ const TAB_CONFIG = [
   { key: 'EXPIRED', label: 'Đã hủy / Hết hạn' },
 ];
 
-function BookingCard({ booking, onViewTickets, onPayNow }) {
+function formatRemainingCountdown(expiresAt, nowMs) {
+  if (!expiresAt) return null;
+  const diffSec = Math.floor((new Date(expiresAt).getTime() - nowMs) / 1000);
+  if (diffSec <= 0) return null;
+  const mins = String(Math.floor(diffSec / 60)).padStart(2, '0');
+  const secs = String(diffSec % 60).padStart(2, '0');
+  return `${mins}:${secs}`;
+}
+
+function BookingCard({ booking, nowMs, onViewTickets, onPayNow }) {
   const statusConfig = STATUS_CONFIG[booking.bookingStatus] || { label: booking.bookingStatus, color: 'default' };
   const eventDate = booking.startDate ? new Date(booking.startDate) : null;
   const dateDisplay = eventDate
     ? eventDate.toLocaleString('vi-VN', { dateStyle: 'full', timeStyle: 'short' })
     : '';
   const isExpired = ['EXPIRED', 'CANCELLED'].includes(booking.bookingStatus);
-  const canPay = booking.bookingStatus === 'PENDING_PAYMENT' && booking.expiresAt
-    ? new Date(booking.expiresAt) > new Date()
-    : false;
+  const isPendingHold = ['HOLDING', 'PENDING_PAYMENT'].includes(booking.bookingStatus);
+  const remainingLabel = isPendingHold ? formatRemainingCountdown(booking.expiresAt, nowMs) : null;
+  const canPay = isPendingHold && Boolean(remainingLabel);
 
   return (
     <Card sx={{ mb: 2, borderRadius: '16px', overflow: 'hidden', transition: 'box-shadow 0.2s', '&:hover': { boxShadow: 3 } }}>
@@ -121,15 +130,24 @@ function BookingCard({ booking, onViewTickets, onPayNow }) {
               </Button>
             )}
             {canPay && (
-              <Button
-                startIcon={<ReceiptLongOutlined />}
-                variant="outlined"
-                color="primary"
-                onClick={() => onPayNow(booking)}
-                size="small"
-              >
-                Thanh toán ngay
-              </Button>
+              <>
+                <Chip
+                  icon={<ScheduleOutlined />}
+                  label={`Còn lại ${remainingLabel}`}
+                  color="warning"
+                  size="small"
+                  variant="outlined"
+                />
+                <Button
+                  startIcon={<ReceiptLongOutlined />}
+                  variant="contained"
+                  color="warning"
+                  onClick={() => onPayNow(booking)}
+                  size="small"
+                >
+                  Tiếp tục thanh toán
+                </Button>
+              </>
             )}
             {isExpired && (
               <Button
@@ -223,6 +241,15 @@ function TicketQrModal({ ticket, event, onClose, onDownload }) {
                 <Typography variant="subtitle2" color="text.secondary">Giá vé</Typography>
                 <Typography variant="subtitle1" fontWeight={700} color="primary.main">{formatVnd(ticket.price)}</Typography>
               </Stack>
+              <Stack direction="row" justifyContent="space-between" alignItems="center">
+                <Typography variant="subtitle2" color="text.secondary">Trạng thái vé</Typography>
+                <Chip
+                  size="small"
+                  label={ticket.availabilityStatus === 'CHECKED_IN' ? 'Đã sử dụng' : 'Sẵn sàng sử dụng'}
+                  color={ticket.availabilityStatus === 'CHECKED_IN' ? 'default' : 'success'}
+                  variant="outlined"
+                />
+              </Stack>
             </Stack>
           </Card>
 
@@ -263,13 +290,24 @@ export default function MyTicketsPage({ onNavigateHome, onPayNow }) {
   const [qrTicket, setQrTicket] = useState(null);
   const [qrEvent, setQrEvent] = useState(null);
   const [error, setError] = useState('');
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   const fetchBookings = async () => {
     setLoading(true);
     setError('');
     try {
       const data = await bookingApi.getMyBookings(activeTab);
-      setBookings(data || []);
+      // Normalize SUCCESS to PAID for robust UI rendering
+      const normalized = (data || []).map(b => ({
+        ...b,
+        bookingStatus: b.bookingStatus === 'SUCCESS' ? 'PAID' : b.bookingStatus
+      }));
+      setBookings(normalized);
     } catch (err) {
       setError(err.message || 'Không thể tải danh sách đơn hàng');
     } finally {
@@ -406,6 +444,7 @@ export default function MyTicketsPage({ onNavigateHome, onPayNow }) {
               <Grid item xs={12} sm={6} md={4} lg={3} key={booking.bookingId}>
                 <BookingCard
                   booking={booking}
+                  nowMs={nowMs}
                   onViewTickets={handleViewTickets}
                   onPayNow={handlePayNow}
                 />

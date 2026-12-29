@@ -14,12 +14,50 @@ import java.util.Optional;
 
 public interface BookingRepository extends JpaRepository<Booking, Long> {
 
-    List<Booking> findByUserId(Long userId);
-    List<Booking> findByUserIdOrderByBookingDateDesc(Long userId);
+    @Query("""
+            SELECT b FROM Booking b
+            JOIN FETCH b.event e
+            JOIN FETCH e.venue v
+            WHERE b.user.id = :userId
+            ORDER BY b.bookingDate DESC
+            """)
+    List<Booking> findByUserIdWithDetails(@Param("userId") Long userId);
 
-    List<Booking> findByUserIdAndBookingStatusInOrderByBookingDateDesc(Long userId, List<String> bookingStatuses);
+    @Query("""
+            SELECT b FROM Booking b
+            JOIN FETCH b.event e
+            JOIN FETCH e.venue v
+            WHERE b.user.id = :userId
+              AND b.bookingStatus IN :statuses
+            ORDER BY b.bookingDate DESC
+            """)
+    List<Booking> findByUserIdAndStatusInWithDetails(
+            @Param("userId") Long userId,
+            @Param("statuses") List<String> statuses);
 
-    List<Booking> findByUserIdAndBookingStatusOrderByBookingDateDesc(Long userId, String bookingStatus);
+    @Query("""
+            SELECT b.id AS bookingId,
+                   b.bookingStatus AS bookingStatus,
+                   b.totalAmount AS totalAmount,
+                   b.numberOfTickets AS numberOfTickets,
+                   b.bookingDate AS bookingDate,
+                   b.expiresAt AS expiresAt,
+                   e.id AS eventId,
+                   e.title AS eventTitle,
+                   e.imageUrl AS eventImageUrl,
+                   e.startDate AS startDate,
+                   v.venueName AS venueName,
+                   v.city AS city
+            FROM Booking b
+            JOIN b.event e
+            JOIN e.venue v
+            WHERE b.user.id = :userId
+              AND (:statuses IS NULL OR b.bookingStatus IN :statuses)
+            ORDER BY b.bookingDate DESC
+            """)
+    List<BookingSummaryProjection> findBookingSummariesByUser(
+            @Param("userId") Long userId,
+            @Param("statuses") List<String> statuses);
 
     Optional<Booking> findByLockToken(String lockToken);
 

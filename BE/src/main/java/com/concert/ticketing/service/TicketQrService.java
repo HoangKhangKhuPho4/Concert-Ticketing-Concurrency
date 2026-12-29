@@ -29,19 +29,22 @@ public class TicketQrService {
         long window = Instant.now().getEpochSecond() / WINDOW_SECONDS;
         long expiresIn = WINDOW_SECONDS - (Instant.now().getEpochSecond() % WINDOW_SECONDS);
         String raw = bookingId + ":" + userId + ":" + window;
-        String signature = hmacSha256(raw);
+        String signature = sign(raw);
         String token = "TFL-" + bookingId + "-" + window + "-" + signature.substring(0, 12);
         return new RotatingQrPayload(bookingId, token, expiresIn);
     }
 
-    private String hmacSha256(String data) {
+    /**
+     * Computes a URL-safe Base64 HMAC-SHA256 signature for a raw QR payload string.
+     */
+    public String sign(String data) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(qrSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
             byte[] digest = mac.doFinal(data.getBytes(StandardCharsets.UTF_8));
             return Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
         } catch (GeneralSecurityException ex) {
-            throw new IllegalStateException("Failed to sign rotating QR token", ex);
+            throw new IllegalStateException("Failed to sign QR payload", ex);
         }
     }
 

@@ -19,7 +19,6 @@ import CheckoutPage from './components/CheckoutPage';
 import BookingSuccessPage from './components/BookingSuccessPage';
 import BookingModal from './components/BookingModal';
 import AccountPage from './components/AccountPage';
-import TicketDetailPage from './components/TicketDetailPage';
 import OrganizerCenterPage from './components/OrganizerCenterPage';
 import ResalePage from './components/ResalePage';
 import VotingPage from './components/VotingPage';
@@ -125,7 +124,6 @@ export default function App() {
   const [selectedCity, setSelectedCity] = useState('ALL');
   const [search, setSearch] = useState('');
   const [myTickets, setMyTickets] = useState([]);
-  const [selectedTicket, setSelectedTicket] = useState(null);
   const [userProfile, setUserProfile] = useState({
     fullName: '',
     phoneCountryCode: '+84',
@@ -244,20 +242,28 @@ export default function App() {
     };
     restoreSession();
   }, []);
-  // Poll booking status after Stripe Checkout redirects back with ?payment=success
+  // Verify Stripe session and poll booking status after Checkout redirects back with ?payment=success
   useEffect(() => {
     const queryParams = new URLSearchParams(window.location.search);
     const paymentStatus = queryParams.get('payment');
     const bookingIdParam = queryParams.get('bookingId');
+    const sessionIdParam = queryParams.get('session_id');
     if (paymentStatus !== 'success' || !bookingIdParam) return;
 
     let isCancelled = false;
     const pollBookingStatus = async (retriesLeft = 8) => {
       if (isCancelled) return;
       try {
+        if (sessionIdParam) {
+          await bookingApi.verifyStripeSession(Number(bookingIdParam), sessionIdParam).catch(() => null);
+        }
         const b = await bookingApi.get(bookingIdParam);
         const status = b?.status || b?.bookingStatus;
         if (status === 'PAID' || status === 'SUCCESS') {
+          const updatedBookings = await bookingApi.getMyBookings('ALL').catch(() => null);
+          if (updatedBookings && !isCancelled) {
+            setMyTickets(updatedBookings);
+          }
           setBookingConfirmation({
             orderCode: `#TFL-${b.bookingId || bookingIdParam}`,
             items: [],
@@ -280,6 +286,14 @@ export default function App() {
     pollBookingStatus(8);
     return () => { isCancelled = true; };
   }, []);
+
+  // Keep AccountPage myTickets synchronized with backend when opening Account tab
+  useEffect(() => {
+    if (!authUser || activeNav !== 'account') return;
+    bookingApi.getMyBookings('ALL').then((rows) => {
+      if (rows) setMyTickets(rows);
+    }).catch(() => {});
+  }, [authUser, activeNav]);
 
   // Server-side filtering: when any filter is active, we refetch
   // For display, we just use the events state directly (which is already filtered by backend)
@@ -586,7 +600,9 @@ export default function App() {
       isMock: true,
     };
     setMyTickets((prev) => [purchasedTicket, ...prev]);
-    setSelectedTicket(purchasedTicket);
+    bookingApi.getMyBookings('ALL').then((rows) => {
+      if (rows) setMyTickets(rows);
+    }).catch(() => {});
     setBookingConfirmation({
       orderCode,
       event,
@@ -731,7 +747,6 @@ export default function App() {
           }
           releaseCheckoutHold();
           setActiveNav(nav);
-          setSelectedTicket(null);
           setDetailEventId(null);
           setSeatSelectState({ eventId: null });
           setCheckoutData(null);
@@ -753,7 +768,6 @@ export default function App() {
           releaseCheckoutHold();
           setCategory(cat);
           setActiveNav('explore');
-          setSelectedTicket(null);
           setDetailEventId(null);
           setSeatSelectState({ eventId: null });
           setCheckoutData(null);
@@ -861,7 +875,10 @@ export default function App() {
                   bookingExpiresAt: booking.expiresAt,
                   paymentAttempt: { idempotencyKey: booking.bookingReference || 'pay-' + booking.bookingId },
                   items: detail.tickets ? [{
-                    tier: { name: detail.tickets[0]?.tierName || 'Vé', price: booking.totalAmount / (detail.tickets.length || 1) },
+                    tier: {
+                      name: detail.tickets[0]?.ticketType || detail.tickets[0]?.tierName || 'Vé',
+                      price: booking.totalAmount / (detail.tickets.length || 1),
+                    },
                     quantity: detail.tickets.length,
                     ticketIds: detail.tickets.map(t => t.ticketId),
                     seatIds: detail.tickets.map(t => t.seatCode).filter(Boolean)
@@ -877,13 +894,7 @@ export default function App() {
           />
         )}
 
-        {activeNav === 'account' &&
-          selectedTicket ? (
-          <TicketDetailPage
-            ticket={selectedTicket}
-            onBack={() => setSelectedTicket(null)}
-          />
-        ) : activeNav === 'account' && (
+        {activeNav === 'account' && (
           <AccountPage
             initialTab="profile"
             profile={userProfile}
@@ -913,14 +924,9 @@ export default function App() {
               }
             }}
             myTickets={myTickets}
-            onSelectTicket={(ticket) => setSelectedTicket(ticket)}
             savedEvents={events.filter((e) => savedEventIds.includes(e.id))}
-            recommendedEvents={events}
             onNavigateHome={() => setActiveNav('explore')}
-            onOpenEvent={(ev) => {
-              setActiveNav('explore');
-              handleOpenDetail(ev);
-            }}
+            onOpenMyTickets={() => setActiveNav('tickets')}
             onOpenOrganizerCenter={() => setActiveNav('organizer')}
           />
         )}

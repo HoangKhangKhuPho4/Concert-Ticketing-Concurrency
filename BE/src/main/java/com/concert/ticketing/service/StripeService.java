@@ -91,6 +91,13 @@ public class StripeService {
         return Session.create(params, options);
     }
 
+    public Session retrieveCheckoutSession(String sessionId) throws StripeException {
+        if (stripeApiKey == null || stripeApiKey.isBlank() || stripeApiKey.startsWith("sk_test_...")) {
+            throw new IllegalStateException("Stripe API key is not configured. Please set STRIPE_SECRET_KEY in environment.");
+        }
+        return Session.retrieve(sessionId);
+    }
+
     public com.stripe.model.Event constructWebhookEvent(String payload, String sigHeader) throws com.stripe.exception.SignatureVerificationException {
         if (webhookSecret == null || webhookSecret.isBlank()) {
             throw new IllegalStateException("Stripe webhook secret is not configured.");

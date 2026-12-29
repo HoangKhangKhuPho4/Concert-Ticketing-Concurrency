@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Alert,
   Avatar,
@@ -6,7 +6,6 @@ import {
   Breadcrumbs,
   Button,
   Card,
-  CardMedia,
   Chip,
   Collapse,
   Container,
@@ -30,7 +29,6 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import CalendarTodayOutlinedIcon from '@mui/icons-material/CalendarTodayOutlined';
-import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
 import WorkspacePremiumOutlinedIcon from '@mui/icons-material/WorkspacePremiumOutlined';
 import { useLanguage } from '../i18n/LanguageContext';
 import { formatVnd } from '../data/events';
@@ -42,10 +40,8 @@ export default function AccountPage({
   onSaveProfile,
   myTickets,
   savedEvents,
-  recommendedEvents = [],
   onNavigateHome,
-  onOpenEvent,
-  onSelectTicket,
+  onOpenMyTickets,
   onOpenOrganizerCenter,
   onLogout,
 }) {
@@ -53,9 +49,6 @@ export default function AccountPage({
   const [activeTab, setActiveTab] = useState(initialTab);
   const [settingsOpen, setSettingsOpen] = useState(true);
   const [ordersOpen, setOrdersOpen] = useState(true);
-
-  const [orderStatusFilter, setOrderStatusFilter] = useState('ALL');
-  const [orderTimeTab, setOrderTimeTab] = useState('UPCOMING');
 
   const [fullName, setFullName] = useState(profile.fullName);
   const [phoneCountryCode, setPhoneCountryCode] = useState(profile.phoneCountryCode || '+84');
@@ -139,24 +132,8 @@ export default function AccountPage({
     }
   };
 
-  const filteredTickets = useMemo(() => {
-    const now = new Date();
-    let baseList = myTickets;
-
-    // Filter by Time (Upcoming vs Past)
-    if (orderTimeTab === 'UPCOMING') {
-      baseList = baseList.filter(t => !t.eventDate || new Date(t.eventDate) >= now);
-    } else {
-      baseList = baseList.filter(t => t.eventDate && new Date(t.eventDate) < now);
-    }
-
-    // Filter by Status
-    if (orderStatusFilter === 'ALL') return baseList;
-    return baseList.filter(t => t.status === orderStatusFilter);
-  }, [myTickets, orderStatusFilter, orderTimeTab]);
-
   const breadcrumbParent =
-    activeTab === 'orders' || activeTab === 'membership'
+    activeTab === 'membership'
       ? t.myOrders
       : activeTab === 'events'
       ? t.myEvents
@@ -165,8 +142,6 @@ export default function AccountPage({
   const tabTitle =
     activeTab === 'profile'
       ? t.accountInfo
-      : activeTab === 'orders'
-      ? t.myTickets
       : activeTab === 'membership'
       ? t.myMemberCards
       : t.myEvents;
@@ -337,15 +312,15 @@ export default function AccountPage({
                 <Stack spacing={0.25}>
                   <Button
                     fullWidth
-                    onClick={() => setActiveTab('orders')}
+                    onClick={() => onOpenMyTickets?.()}
                     sx={{
                       justifyContent: 'flex-start',
                       pl: 5.5,
                       py: 0.75,
                       fontSize: 13.5,
-                      fontWeight: activeTab === 'orders' ? 600 : 400,
-                      color: activeTab === 'orders' ? '#2dc275' : '#a1a1aa',
-                      '&:hover': { bgcolor: 'rgba(255,255,255,0.04)' },
+                      fontWeight: 400,
+                      color: '#a1a1aa',
+                      '&:hover': { bgcolor: 'rgba(255,255,255,0.04)', color: '#2dc275' },
                     }}
                   >
                     {t.myTickets}
@@ -739,286 +714,6 @@ export default function AccountPage({
               </Box>
             </>
           )}
-
-            {/* TAB 2: My Tickets (Đơn hàng của tôi -> Vé của tôi) */}
-            {activeTab === 'orders' && (
-              <Box>
-                {/* 4 Status Filter Pills */}
-                <Grid container spacing={1.5} mb={2.5}>
-                  {[
-                    { key: 'ALL', label: t.orderStatusAll },
-                    { key: 'SUCCESS', label: t.orderStatusSuccess },
-                    { key: 'PROCESSING', label: t.orderStatusProcessing },
-                    { key: 'CANCELLED', label: t.orderStatusCancelled },
-                  ].map((pill) => {
-                    const active = orderStatusFilter === pill.key;
-                    return (
-                      <Grid key={pill.key} size={{ xs: 6, sm: 3 }}>
-                        <Button
-                          fullWidth
-                          size="small"
-                          onClick={() => setOrderStatusFilter(pill.key)}
-                          sx={{
-                            borderRadius: '999px',
-                            py: 0.75,
-                            fontWeight: 700,
-                            fontSize: 13,
-                            bgcolor: active ? '#2dc275' : '#52525b',
-                            color: '#fff',
-                            '&:hover': {
-                              bgcolor: active ? '#24a863' : '#71717a',
-                            },
-                          }}
-                        >
-                          {pill.label}
-                        </Button>
-                      </Grid>
-                    );
-                  })}
-                </Grid>
-
-                {/* Upcoming / Past Sub-tabs */}
-                <Stack
-                  direction="row"
-                  justifyContent="center"
-                  spacing={5}
-                  mb={3.5}
-                >
-                  {[
-                    { key: 'UPCOMING', label: t.orderTabUpcoming },
-                    { key: 'PAST', label: t.orderTabPast },
-                  ].map((sub) => {
-                    const active = orderTimeTab === sub.key;
-                    return (
-                      <Button
-                        key={sub.key}
-                        onClick={() => setOrderTimeTab(sub.key)}
-                        sx={{
-                          color: active ? '#fff' : '#71717a',
-                          fontWeight: active ? 700 : 500,
-                          fontSize: 13.5,
-                          borderRadius: 0,
-                          borderBottom: '2px solid',
-                          borderColor: active ? '#2dc275' : 'transparent',
-                          pb: 0.75,
-                          '&:hover': { bgcolor: 'transparent', color: '#fff' },
-                        }}
-                      >
-                        {sub.label}
-                      </Button>
-                    );
-                  })}
-                </Stack>
-
-                {/* Ticket List or Empty State */}
-                {filteredTickets.length === 0 ? (
-                  <Box sx={{ textAlign: 'center', py: 5, mb: 5 }}>
-                    <Box
-                      sx={{
-                        width: 140,
-                        height: 140,
-                        borderRadius: '50%',
-                        mx: 'auto',
-                        mb: 2.5,
-                        background:
-                          'linear-gradient(180deg, #f59e0b 0%, #ea580c 55%, #334155 100%)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        boxShadow: '0 12px 32px rgba(0,0,0,0.35)',
-                      }}
-                    >
-                      <ConfirmationNumberOutlinedIcon
-                        sx={{ fontSize: 56, color: '#fff' }}
-                      />
-                    </Box>
-                    <Typography variant="body2" color="#d4d4d8" mb={2.5}>
-                      {t.noTicketsYet}
-                    </Typography>
-                    <Button
-                      variant="contained"
-                      onClick={onNavigateHome}
-                      sx={{
-                        bgcolor: '#2dc275',
-                        color: '#fff',
-                        fontWeight: 700,
-                        px: 3.5,
-                        py: 1,
-                        borderRadius: '8px',
-                        '&:hover': { bgcolor: '#24a863' },
-                      }}
-                    >
-                      {t.buyTicketsNow}
-                    </Button>
-                  </Box>
-                ) : (
-                  <Stack spacing={1.75} mb={6}>
-                    {filteredTickets.map((item) => (
-                      <Card
-                        component="button"
-                        type="button"
-                        key={item.id}
-                        onClick={() => onSelectTicket?.(item)}
-                        sx={{
-                          p: 2.25,
-                          bgcolor: '#18181b',
-                          borderColor: '#3f3f46',
-                          color: '#fff',
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          flexWrap: 'wrap',
-                          gap: 2,
-                          width: '100%',
-                          textAlign: 'left',
-                          cursor: onSelectTicket ? 'pointer' : 'default',
-                          '&:hover': onSelectTicket
-                            ? { borderColor: '#2dc275', bgcolor: '#202024' }
-                            : undefined,
-                        }}
-                      >
-                        <Box>
-                          {item.orderCode && (
-                            <Typography
-                              variant="caption"
-                              color="#2dc275"
-                              fontWeight={700}
-                              display="block"
-                              mb={0.25}
-                            >
-                              {item.orderCode}
-                            </Typography>
-                          )}
-                          <Typography fontWeight={700} color="#fff">
-                            {item.eventTitle}
-                          </Typography>
-                          <Typography variant="body2" color="#a1a1aa">
-                            {t.tierPrefix} <strong>{item.tierName}</strong> ·{' '}
-                            {t.qtyPrefix} <strong>{item.quantity}</strong> ·{' '}
-                            {item.venue}
-                          </Typography>
-                        </Box>
-                        <Box sx={{ textAlign: 'right' }}>
-                          <Typography fontWeight={700} color="#2dc275" mb={0.5}>
-                            {formatVnd(item.total)}
-                          </Typography>
-                          <Chip
-                            label={item.statusLabel || t.available}
-                            size="small"
-                            sx={{
-                              bgcolor: 'rgba(45,194,117,0.16)',
-                              color: '#2dc275',
-                              fontWeight: 600,
-                            }}
-                          />
-                        </Box>
-                      </Card>
-                    ))}
-                  </Stack>
-                )}
-
-                {/* "Có thể bạn cũng thích" Recommended Events */}
-                {recommendedEvents.length > 0 && (
-                  <Box>
-                    <Typography
-                      variant="subtitle1"
-                      fontWeight={700}
-                      color="#fff"
-                      textAlign="center"
-                      mb={2.5}
-                    >
-                      {t.youMayAlsoLike}
-                    </Typography>
-
-                    <Grid container spacing={2} mb={3.5}>
-                      {recommendedEvents.slice(0, 4).map((ev) => (
-                        <Grid key={ev.id} size={{ xs: 12, sm: 6, md: 3 }}>
-                          <Card
-                            onClick={() => onOpenEvent(ev)}
-                            sx={{
-                              bgcolor: 'transparent',
-                              border: 'none',
-                              boxShadow: 'none',
-                              cursor: 'pointer',
-                              '&:hover img': { transform: 'scale(1.03)' },
-                            }}
-                          >
-                            <Box
-                              sx={{
-                                borderRadius: '10px',
-                                overflow: 'hidden',
-                                aspectRatio: '16 / 9',
-                                mb: 1,
-                                bgcolor: '#18181b',
-                              }}
-                            >
-                              <CardMedia
-                                component="img"
-                                image={ev.image}
-                                alt={ev.title}
-                                sx={{
-                                  width: '100%',
-                                  height: '100%',
-                                  objectFit: 'cover',
-                                  transition: 'transform 0.25s ease',
-                                }}
-                              />
-                            </Box>
-                            <Typography
-                              fontWeight={700}
-                              fontSize={13}
-                              color="#fff"
-                              lineHeight={1.35}
-                              mb={0.5}
-                              sx={{
-                                display: '-webkit-box',
-                                WebkitLineClamp: 2,
-                                WebkitBoxOrient: 'vertical',
-                                overflow: 'hidden',
-                                minHeight: 35,
-                              }}
-                            >
-                              {ev.title}
-                            </Typography>
-                            <Typography
-                              fontWeight={700}
-                              fontSize={12.5}
-                              color="#2dc275"
-                              mb={0.5}
-                            >
-                              {t.fromPrice} {formatVnd(ev.priceFrom)}
-                            </Typography>
-                            <Stack direction="row" spacing={0.5} alignItems="center" color="#a1a1aa">
-                              <LocationOnOutlinedIcon sx={{ fontSize: 12 }} />
-                              <Typography variant="caption" color="#a1a1aa" noWrap>
-                                {ev.city} · {ev.shortDate}
-                              </Typography>
-                            </Stack>
-                          </Card>
-                        </Grid>
-                      ))}
-                    </Grid>
-
-                    <Box sx={{ textAlign: 'center' }}>
-                      <Button
-                        variant="contained"
-                        onClick={onNavigateHome}
-                        sx={{
-                          bgcolor: '#2dc275',
-                          color: '#fff',
-                          fontWeight: 700,
-                          borderRadius: '999px',
-                          px: 3.5,
-                          '&:hover': { bgcolor: '#24a863' },
-                        }}
-                      >
-                        {t.seeMoreEvents}
-                      </Button>
-                    </Box>
-                  </Box>
-                )}
-              </Box>
-            )}
 
             {/* TAB 3: Membership Cards (Thẻ thành viên của tôi) */}
             {activeTab === 'membership' && (

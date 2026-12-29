@@ -42,6 +42,11 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
+    @ExceptionHandler(BookingForbiddenException.class)
+    public ResponseEntity<Map<String, Object>> handleBookingForbidden(BookingForbiddenException ex) {
+        return error(HttpStatus.FORBIDDEN, ex.getMessage());
+    }
+
     @ExceptionHandler({WebhookAuthenticationException.class, WebhookNotConfiguredException.class})
     public ResponseEntity<Map<String, Object>> handleWebhookAuthentication(RuntimeException ex) {
         HttpStatus status = ex instanceof WebhookNotConfiguredException

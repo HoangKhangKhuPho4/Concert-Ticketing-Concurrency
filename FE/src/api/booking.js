@@ -89,6 +89,11 @@ export const bookingApi = {
       method: 'POST',
       body: JSON.stringify({ bookingId, currency }),
     }),
+  verifyStripeSession: (bookingId, sessionId) =>
+    request('/api/v1/payments/stripe/verify-session', {
+      method: 'POST',
+      body: JSON.stringify({ bookingId, sessionId }),
+    }),
 
   // My Tickets APIs
   getMyBookings: (status) => {
@@ -96,6 +101,8 @@ export const bookingApi = {
     if (status && status !== 'ALL') search.append('status', status);
     return request(`/api/v1/my-bookings?${search.toString()}`);
   },
+  getBookingTickets: (bookingId) =>
+    request(`/api/v1/my-bookings/${bookingId}/tickets`),
 
   // Admin / Organizer Portal APIs
   createEvent: (payload) =>

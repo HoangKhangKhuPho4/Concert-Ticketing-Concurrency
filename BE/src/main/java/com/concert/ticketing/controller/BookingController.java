@@ -126,7 +126,8 @@ public class BookingController {
                 .orElseThrow(() -> new BookingNotFoundException("User not found"));
         CheckoutResponse checkout = bookingService.checkout(jwt.getSubject(), request.bookingId());
         try {
-            String successUrl = frontendOrigin + "/?payment=success&bookingId=" + request.bookingId();
+            String successUrl = frontendOrigin + "/?payment=success&bookingId=" + request.bookingId()
+                    + "&session_id={CHECKOUT_SESSION_ID}";
             String cancelUrl = frontendOrigin + "/?payment=cancel&bookingId=" + request.bookingId();
             
             var session = stripeService.createStripeCheckoutSession(
@@ -150,6 +151,31 @@ public class BookingController {
     }
 
     public record StripeIntentRequest(Long bookingId, String currency) {}
+
+    public record StripeVerifySessionRequest(Long bookingId, String sessionId) {}
+
+    @PostMapping("/payments/stripe/verify-session")
+    public PaymentWebhookResponse verifyStripeSession(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestBody StripeVerifySessionRequest request) {
+        if (request.bookingId() == null || request.sessionId() == null || request.sessionId().isBlank()) {
+            throw new IllegalArgumentException("bookingId and sessionId are required");
+        }
+        bookingService.getBooking(jwt.getSubject(), request.bookingId());
+        try {
+            com.stripe.model.checkout.Session session = stripeService.retrieveCheckoutSession(request.sessionId());
+            if (!"paid".equalsIgnoreCase(session.getPaymentStatus())) {
+                return new PaymentWebhookResponse(request.bookingId(), "PENDING_PAYMENT", "PENDING");
+            }
+            java.util.Map<String, String> metadata = session.getMetadata();
+            if (metadata == null || !String.valueOf(request.bookingId()).equals(metadata.get("bookingId"))) {
+                throw new IllegalArgumentException("Stripe session does not match booking");
+            }
+            return confirmStripePayment(metadata, session.getAmountTotal(), session.getCurrency());
+        } catch (com.stripe.exception.StripeException e) {
+            throw new RuntimeException("Failed to verify Stripe session: " + e.getMessage(), e);
+        }
+    }
 
     @PostMapping("/payments/stripe/webhook")
     public PaymentWebhookResponse stripeWebhook(

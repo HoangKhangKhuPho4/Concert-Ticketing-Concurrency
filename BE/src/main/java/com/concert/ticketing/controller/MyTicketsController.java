@@ -1,5 +1,6 @@
 package com.concert.ticketing.controller;
 
+import com.concert.ticketing.dto.BookingFilterType;
 import com.concert.ticketing.dto.MyBookingSummaryResponse;
 import com.concert.ticketing.dto.MyTicketDetailResponse;
 import com.concert.ticketing.service.MyTicketsService;
@@ -20,14 +21,17 @@ public class MyTicketsController {
     @GetMapping
     public List<MyBookingSummaryResponse> getMyBookings(
             @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(required = false) String filter,
             @RequestParam(required = false) String status) {
-        return myTicketsService.getMyBookings(jwt.getSubject(), status);
+        BookingFilterType resolvedFilter = BookingFilterType.fromParam(
+                filter != null ? filter : status);
+        return myTicketsService.getMyBookings(jwt.getSubject(), resolvedFilter);
     }
 
     @GetMapping("/{bookingId}/tickets")
     public MyTicketDetailResponse getBookingTickets(
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable Long bookingId) {
-        return myTicketsService.getBookingTickets(jwt.getSubject(), bookingId);
+        return myTicketsService.getBookingETickets(jwt.getSubject(), bookingId);
     }
 }

@@ -10,7 +10,7 @@ spring:
       enabled: true
 
   datasource:
-    url: ${DATABASE_URL:jdbc:mysql://localhost:3306/concert_ticketing?useSSL=true&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    url: ${DATABASE_URL:jdbc:mysql://localhost:3306/concert_ticketing?useSSL=true&allowPublicKeyRetrieval=true&useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Ho_Chi_Minh}
     username: ${DB_USER:app_user}
     password: ${DB_PASSWORD:app_password}
     driver-class-name: com.mysql.cj.jdbc.Driver
@@ -28,6 +28,8 @@ spring:
     properties:
       hibernate:
         format_sql: true
+        jdbc:
+          time_zone: Asia/Ho_Chi_Minh
 
   data:
     redis:

@@ -3,6 +3,7 @@
 -- ============================================================================
 
 SET NAMES utf8mb4;
+SET time_zone = '+07:00';
 
 CREATE DATABASE IF NOT EXISTS concert_ticketing
     CHARACTER SET utf8mb4

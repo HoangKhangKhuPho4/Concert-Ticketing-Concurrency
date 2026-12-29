@@ -57,4 +57,5 @@ jobs:
             # Lệnh cập nhật file .env tự động
             sed -i 's|^APP_FRONTEND_ORIGIN=.*|APP_FRONTEND_ORIGIN=${{ secrets.APP_FRONTEND_ORIGIN }}|' .env || echo "APP_FRONTEND_ORIGIN=${{ secrets.APP_FRONTEND_ORIGIN }}" >> .env
             docker compose up -d --build --remove-orphans
+            docker compose restart nginx
             docker image prune -f

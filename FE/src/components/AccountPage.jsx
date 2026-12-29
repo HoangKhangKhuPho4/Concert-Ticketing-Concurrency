@@ -33,6 +33,7 @@ import WorkspacePremiumOutlinedIcon from '@mui/icons-material/WorkspacePremiumOu
 import { useLanguage } from '../i18n/LanguageContext';
 import { formatVnd } from '../data/events';
 import { authApi } from '../api/auth';
+import MyTicketsPage from './MyTicketsPage';
 
 export default function AccountPage({
   initialTab = 'profile',
@@ -40,8 +41,10 @@ export default function AccountPage({
   onSaveProfile,
   myTickets,
   savedEvents,
+  recommendedEvents = [],
   onNavigateHome,
-  onOpenMyTickets,
+  onOpenEvent,
+  onPayNow,
   onOpenOrganizerCenter,
   onLogout,
 }) {
@@ -133,7 +136,7 @@ export default function AccountPage({
   };
 
   const breadcrumbParent =
-    activeTab === 'membership'
+    activeTab === 'orders' || activeTab === 'membership'
       ? t.myOrders
       : activeTab === 'events'
       ? t.myEvents
@@ -142,6 +145,8 @@ export default function AccountPage({
   const tabTitle =
     activeTab === 'profile'
       ? t.accountInfo
+      : activeTab === 'orders'
+      ? t.myTickets
       : activeTab === 'membership'
       ? t.myMemberCards
       : t.myEvents;
@@ -312,14 +317,14 @@ export default function AccountPage({
                 <Stack spacing={0.25}>
                   <Button
                     fullWidth
-                    onClick={() => onOpenMyTickets?.()}
+                    onClick={() => setActiveTab('orders')}
                     sx={{
                       justifyContent: 'flex-start',
                       pl: 5.5,
                       py: 0.75,
                       fontSize: 13.5,
-                      fontWeight: 400,
-                      color: '#a1a1aa',
+                      fontWeight: activeTab === 'orders' ? 600 : 400,
+                      color: activeTab === 'orders' ? '#2dc275' : '#a1a1aa',
                       '&:hover': { bgcolor: 'rgba(255,255,255,0.04)', color: '#2dc275' },
                     }}
                   >
@@ -714,6 +719,17 @@ export default function AccountPage({
               </Box>
             </>
           )}
+
+            {/* TAB 2: My Tickets (Unified MyTicketsPage embedded in Account shell) */}
+            {activeTab === 'orders' && (
+              <MyTicketsPage
+                embedded
+                recommendedEvents={recommendedEvents}
+                onOpenEvent={onOpenEvent}
+                onNavigateHome={onNavigateHome}
+                onPayNow={onPayNow}
+              />
+            )}
 
             {/* TAB 3: Membership Cards (Thẻ thành viên của tôi) */}
             {activeTab === 'membership' && (

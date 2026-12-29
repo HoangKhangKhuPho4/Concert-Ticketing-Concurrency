@@ -23,7 +23,6 @@ import OrganizerCenterPage from './components/OrganizerCenterPage';
 import ResalePage from './components/ResalePage';
 import VotingPage from './components/VotingPage';
 import BlogPage from './components/BlogPage';
-import MyTicketsPage from './components/MyTicketsPage';
 import AdminDashboardPage from './components/AdminDashboardPage';
 import Footer from './components/Footer';
 import AuthDialog from './components/AuthDialog';
@@ -120,6 +119,7 @@ export default function App() {
   const [resaleEvents, setResaleEvents] = useState(INITIAL_RESALE_EVENTS);
   const [organizerEvents, setOrganizerEvents] = useState([]);
   const [activeNav, setActiveNav] = useState('explore');
+  const [accountTab, setAccountTab] = useState('profile');
   const [category, setCategory] = useState('ALL');
   const [selectedCity, setSelectedCity] = useState('ALL');
   const [search, setSearch] = useState('');
@@ -736,7 +736,7 @@ export default function App() {
       }}
     >
       <Navbar
-        activeNav={activeNav}
+        activeNav={activeNav === 'account' && accountTab === 'orders' ? 'tickets' : activeNav}
         userRole={authUser?.role}
         authUser={authUser}
 
@@ -746,7 +746,13 @@ export default function App() {
             return;
           }
           releaseCheckoutHold();
-          setActiveNav(nav);
+          if (nav === 'tickets') {
+            setActiveNav('account');
+            setAccountTab('orders');
+          } else {
+            if (nav === 'account') setAccountTab('profile');
+            setActiveNav(nav);
+          }
           setDetailEventId(null);
           setSeatSelectState({ eventId: null });
           setCheckoutData(null);
@@ -757,7 +763,6 @@ export default function App() {
           releaseCheckoutHold();
           setSelectedCity(city);
           setActiveNav('explore');
-          setSelectedTicket(null);
           setDetailEventId(null);
           setSeatSelectState({ eventId: null });
           setCheckoutData(null);
@@ -863,40 +868,9 @@ export default function App() {
           />
         )}
 
-        {activeNav === 'tickets' && (
-          <MyTicketsPage
-            onNavigateHome={() => setActiveNav('explore')}
-            onPayNow={async (booking) => {
-              try {
-                const detail = await bookingApi.getBookingTickets(booking.bookingId);
-                setCheckoutData({
-                  bookingId: booking.bookingId,
-                  bookingTotal: booking.totalAmount,
-                  bookingExpiresAt: booking.expiresAt,
-                  paymentAttempt: { idempotencyKey: booking.bookingReference || 'pay-' + booking.bookingId },
-                  items: detail.tickets ? [{
-                    tier: {
-                      name: detail.tickets[0]?.ticketType || detail.tickets[0]?.tierName || 'Vé',
-                      price: booking.totalAmount / (detail.tickets.length || 1),
-                    },
-                    quantity: detail.tickets.length,
-                    ticketIds: detail.tickets.map(t => t.ticketId),
-                    seatIds: detail.tickets.map(t => t.seatCode).filter(Boolean)
-                  }] : [],
-                  event: { title: booking.eventTitle, venue: booking.venueName, dateDisplay: booking.startDate }
-                });
-                setCheckoutStep('questions');
-                setActiveNav('explore');
-              } catch (err) {
-                setToast({ open: true, severity: 'error', message: 'Không thể mở phiên thanh toán cho đơn này.' });
-              }
-            }}
-          />
-        )}
-
         {activeNav === 'account' && (
           <AccountPage
-            initialTab="profile"
+            initialTab={accountTab}
             profile={userProfile}
             onSaveProfile={async (updated) => {
               const account = await authApi.updateProfile({
@@ -925,8 +899,37 @@ export default function App() {
             }}
             myTickets={myTickets}
             savedEvents={events.filter((e) => savedEventIds.includes(e.id))}
+            recommendedEvents={events}
             onNavigateHome={() => setActiveNav('explore')}
-            onOpenMyTickets={() => setActiveNav('tickets')}
+            onOpenEvent={(ev) => {
+              setActiveNav('explore');
+              handleOpenDetail(ev);
+            }}
+            onPayNow={async (booking) => {
+              try {
+                const detail = await bookingApi.getBookingTickets(booking.bookingId);
+                setCheckoutData({
+                  bookingId: booking.bookingId,
+                  bookingTotal: booking.totalAmount,
+                  bookingExpiresAt: booking.expiresAt,
+                  paymentAttempt: { idempotencyKey: booking.bookingReference || 'pay-' + booking.bookingId },
+                  items: detail.tickets ? [{
+                    tier: {
+                      name: detail.tickets[0]?.ticketType || detail.tickets[0]?.tierName || 'Vé',
+                      price: booking.totalAmount / (detail.tickets.length || 1),
+                    },
+                    quantity: detail.tickets.length,
+                    ticketIds: detail.tickets.map(t => t.ticketId),
+                    seatIds: detail.tickets.map(t => t.seatCode).filter(Boolean)
+                  }] : [],
+                  event: { title: booking.eventTitle, venue: booking.venueName, dateDisplay: booking.startDate }
+                });
+                setCheckoutStep('questions');
+                setActiveNav('explore');
+              } catch {
+                setToast({ open: true, severity: 'error', message: 'Không thể mở phiên thanh toán cho đơn này.' });
+              }
+            }}
             onOpenOrganizerCenter={() => setActiveNav('organizer')}
           />
         )}

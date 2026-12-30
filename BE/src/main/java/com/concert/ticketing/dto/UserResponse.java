@@ -10,5 +10,6 @@ public record UserResponse(
         String phoneNumber,
         LocalDate dateOfBirth,
         String gender,
-        String role
+        String role,
+        String avatarUrl
 ) {}

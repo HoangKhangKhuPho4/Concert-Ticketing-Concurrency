@@ -108,7 +108,7 @@ function toUserProfile(user) {
     email: user.email || '',
     dob: user.dateOfBirth || '',
     gender: user.gender || '',
-    avatarUrl: '',
+    avatarUrl: user.avatarUrl || '',
   };
 }
 
@@ -739,6 +739,12 @@ export default function App() {
         activeNav={activeNav === 'account' && accountTab === 'orders' ? 'tickets' : activeNav}
         userRole={authUser?.role}
         authUser={authUser}
+        events={events}
+        onSelectEvent={(ev) => {
+          releaseCheckoutHold();
+          setActiveNav('explore');
+          handleOpenDetail(ev);
+        }}
 
         onChangeNav={(nav) => {
           if ((nav === 'account' || nav === 'tickets') && !authUser) {
@@ -879,6 +885,7 @@ export default function App() {
                 phoneNumber: updated.phoneNumber || null,
                 dateOfBirth: updated.dob || null,
                 gender: updated.gender || null,
+                avatarUrl: updated.avatarUrl || null,
               });
               setAuthUser(account);
               const savedProfile = toUserProfile(account);

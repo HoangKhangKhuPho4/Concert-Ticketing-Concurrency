@@ -1,12 +1,15 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   AppBar,
+  Avatar,
   Box,
   Button,
+  ClickAwayListener,
   Container,
   InputBase,
   Menu,
   MenuItem,
+  Paper,
   Select,
   Stack,
   Toolbar,
@@ -18,6 +21,8 @@ import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import { useLanguage } from '../i18n/LanguageContext';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutline';
+import TranslateIcon from '@mui/icons-material/Translate';
+import { formatVnd } from '../data/events';
 
 
 const CITIES = [
@@ -40,11 +45,33 @@ export default function Navbar({
   showSubNav,
   userRole,
   authUser,
+  events = [],
+  onSelectEvent,
 }) {
   const [anchorEl, setAnchorEl] = useState(null);
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
   const { lang, setLang, t } = useLanguage();
   const currentCityLabel =
     selectedCity === 'ALL' ? t.nationwide : selectedCity;
+
+  const searchSuggestions = useMemo(() => {
+    const kw = (searchQuery || '').trim().toLowerCase();
+    if (!kw) return [];
+    return events
+      .filter((ev) => {
+        const title = (ev.title || '').toLowerCase();
+        const venue = (ev.venue || '').toLowerCase();
+        const city = (ev.city || '').toLowerCase();
+        const category = (ev.category || '').toLowerCase();
+        return (
+          title.includes(kw) ||
+          venue.includes(kw) ||
+          city.includes(kw) ||
+          category.includes(kw)
+        );
+      })
+      .slice(0, 6);
+  }, [events, searchQuery]);
 
   const subCategories = [
     { key: 'ALL', label: t.explore },
@@ -102,41 +129,12 @@ export default function Navbar({
               </Typography>
             </Box>
 
-            <Box
-              sx={{
-                display: { xs: 'none', md: 'flex' },
-                alignItems: 'center',
-                bgcolor: '#FFFFFF',
-                borderRadius: '9999px',
-                pl: 2,
-                pr: 0.75,
-                py: 0.5,
-                flex: 1,
-                maxWidth: 360,
-              }}
-            >
-              <SearchIcon sx={{ color: '#525252', fontSize: 18, mr: 1 }} />
-              <InputBase
-                placeholder={t.searchPlaceholder || "Bạn tìm gì hôm nay?"}
-                value={searchQuery}
-                onChange={(e) => {
-                  onSearchChange(e.target.value);
-                  if (
-                    activeNav !== 'explore' &&
-                    activeNav !== 'resale' &&
-                    activeNav !== 'voting' &&
-                    activeNav !== 'blog'
-                  ) {
-                    onChangeNav('explore');
-                  }
-                }}
-                sx={{ flex: 1, fontSize: 14, color: '#121212' }}
-              />
-              <Button
-                size="small"
-                type="submit"
-                onClick={(e) => {
+            <ClickAwayListener onClickAway={() => setIsSearchFocused(false)}>
+              <Box
+                component="form"
+                onSubmit={(e) => {
                   e.preventDefault();
+                  setIsSearchFocused(false);
                   if (
                     activeNav !== 'explore' &&
                     activeNav !== 'resale' &&
@@ -147,21 +145,124 @@ export default function Navbar({
                   }
                 }}
                 sx={{
-                  bgcolor: '#15803D',
-                  color: '#FFFFFF',
-                  fontSize: 13,
-                  fontWeight: 600,
+                  position: 'relative',
+                  display: { xs: 'none', md: 'flex' },
+                  alignItems: 'center',
+                  bgcolor: '#FFFFFF',
                   borderRadius: '9999px',
-                  px: 2,
-                  py: 0.75,
-                  minHeight: 32,
-                  textTransform: 'none',
-                  '&:hover': { bgcolor: '#166534' },
+                  pl: 2,
+                  pr: 0.75,
+                  py: 0.5,
+                  flex: 1,
+                  maxWidth: 360,
                 }}
               >
-                Tìm kiếm
-              </Button>
-            </Box>
+                <SearchIcon sx={{ color: '#525252', fontSize: 18, mr: 1 }} />
+                <InputBase
+                  placeholder={t.searchPlaceholder || "Bạn tìm gì hôm nay?"}
+                  value={searchQuery}
+                  onFocus={() => setIsSearchFocused(true)}
+                  onChange={(e) => {
+                    onSearchChange(e.target.value);
+                    setIsSearchFocused(true);
+                    if (
+                      activeNav !== 'explore' &&
+                      activeNav !== 'resale' &&
+                      activeNav !== 'voting' &&
+                      activeNav !== 'blog'
+                    ) {
+                      onChangeNav('explore');
+                    }
+                  }}
+                  sx={{ flex: 1, fontSize: 14, color: '#121212' }}
+                />
+                <Button
+                  size="small"
+                  type="submit"
+                  sx={{
+                    bgcolor: '#15803D',
+                    color: '#FFFFFF',
+                    fontSize: 13,
+                    fontWeight: 600,
+                    borderRadius: '9999px',
+                    px: 2,
+                    py: 0.75,
+                    minHeight: 32,
+                    textTransform: 'none',
+                    '&:hover': { bgcolor: '#166534' },
+                  }}
+                >
+                  Tìm kiếm
+                </Button>
+
+                {isSearchFocused && searchQuery.trim().length > 0 && (
+                  <Paper
+                    elevation={8}
+                    sx={{
+                      position: 'absolute',
+                      top: 'calc(100% + 8px)',
+                      left: 0,
+                      right: 0,
+                      zIndex: 1300,
+                      bgcolor: '#1f1f23',
+                      border: '1px solid #3f3f46',
+                      borderRadius: '12px',
+                      boxShadow: '0 10px 25px rgba(0,0,0,0.5)',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    {searchSuggestions.length === 0 ? (
+                      <Typography variant="body2" color="#a1a1aa" sx={{ px: 2, py: 1.5 }}>
+                        Không tìm thấy sự kiện phù hợp
+                      </Typography>
+                    ) : (
+                      <Stack divider={<Box sx={{ borderBottom: '1px solid #27272a' }} />}>
+                        {searchSuggestions.map((ev) => (
+                          <Box
+                            key={ev.id}
+                            onClick={() => {
+                              setIsSearchFocused(false);
+                              onSearchChange('');
+                              onSelectEvent?.(ev);
+                            }}
+                            sx={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 1.5,
+                              px: 1.75,
+                              py: 1.1,
+                              cursor: 'pointer',
+                              '&:hover': { bgcolor: '#27272a' },
+                            }}
+                          >
+                            <Avatar
+                              variant="rounded"
+                              src={ev.image || undefined}
+                              sx={{ width: 44, height: 44, borderRadius: '8px', bgcolor: '#27272a', flexShrink: 0 }}
+                            >
+                              <ConfirmationNumberOutlinedIcon sx={{ fontSize: 18, color: '#2dc275' }} />
+                            </Avatar>
+                            <Box sx={{ minWidth: 0, flex: 1 }}>
+                              <Typography variant="body2" fontWeight={700} color="#fff" noWrap>
+                                {ev.title}
+                              </Typography>
+                              <Typography variant="caption" color="#a1a1aa" noWrap display="block">
+                                {[ev.shortDate, ev.city || ev.venue].filter(Boolean).join(' · ')}
+                              </Typography>
+                            </Box>
+                            {ev.priceFrom > 0 && (
+                              <Typography variant="caption" fontWeight={700} color="#2dc275" sx={{ flexShrink: 0 }}>
+                                {formatVnd(ev.priceFrom)}
+                              </Typography>
+                            )}
+                          </Box>
+                        ))}
+                      </Stack>
+                    )}
+                  </Paper>
+                )}
+              </Box>
+            </ClickAwayListener>
 
             {/* Nav items next to search */}
             <Stack direction="row" alignItems="center" spacing={0.5} sx={{ display: { xs: 'none', md: 'flex' }, flexShrink: 0 }}>
@@ -279,7 +380,18 @@ export default function Navbar({
             <Button
               size="small"
               onClick={() => onChangeNav('account')}
-              startIcon={<PersonOutlineIcon sx={{ fontSize: 16 }} />}
+              startIcon={
+                authUser ? (
+                  <Avatar
+                    src={authUser.avatarUrl || undefined}
+                    sx={{ width: 22, height: 22, fontSize: 11, bgcolor: '#166534', fontWeight: 700 }}
+                  >
+                    {authUser.name ? authUser.name.trim().slice(0, 1).toUpperCase() : 'U'}
+                  </Avatar>
+                ) : (
+                  <PersonOutlineIcon sx={{ fontSize: 16 }} />
+                )
+              }
               sx={{
                 color: '#fff',
                 fontWeight: activeNav === 'account' ? 700 : 500,
@@ -300,6 +412,7 @@ export default function Navbar({
               value={lang}
               onChange={(e) => setLang(e.target.value)}
               size="small"
+              startAdornment={<TranslateIcon sx={{ color: '#fff', fontSize: 16, mr: 0.5, ml: 0.5 }} />}
               sx={{
                 color: '#fff',
                 bgcolor: 'rgba(0,0,0,0.16)',
@@ -310,12 +423,12 @@ export default function Navbar({
                 '& .MuiSelect-icon': { color: '#fff' },
                 fontSize: '12px',
                 fontWeight: 700,
-                minWidth: 85,
+                minWidth: 105,
                 height: 32,
               }}
             >
-              <MenuItem value="vi" sx={{ fontSize: '13px', fontWeight: 600 }}>Tiếng Việt</MenuItem>
-              <MenuItem value="en" sx={{ fontSize: '13px', fontWeight: 600 }}>English</MenuItem>
+              <MenuItem value="vi" sx={{ fontSize: '13px', fontWeight: 600 }}>🇻🇳 Tiếng Việt</MenuItem>
+              <MenuItem value="en" sx={{ fontSize: '13px', fontWeight: 600 }}>🇺🇸 English</MenuItem>
             </Select>
 
             <Button

@@ -114,6 +114,7 @@ public class AuthController {
         user.setPhoneNumber(blankToNull(request.phoneNumber()));
         user.setDateOfBirth(request.dateOfBirth());
         user.setGender(request.gender() == null ? null : request.gender().toLowerCase(Locale.ROOT));
+        user.setAvatarUrl(blankToNull(request.avatarUrl()));
         userRepository.save(user);
         return ResponseEntity.ok(authService.toResponse(user));
     }

@@ -229,7 +229,8 @@ public class AuthService {
                 user.getPhoneNumber(),
                 user.getDateOfBirth(),
                 user.getGender(),
-                user.getRole());
+                user.getRole(),
+                user.getAvatarUrl());
     }
 
     public User getByEmail(String email) {

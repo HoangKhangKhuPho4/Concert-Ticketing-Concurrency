@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import {
   Alert,
   Avatar,
@@ -29,10 +29,12 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import CalendarTodayOutlinedIcon from '@mui/icons-material/CalendarTodayOutlined';
-import WorkspacePremiumOutlinedIcon from '@mui/icons-material/WorkspacePremiumOutlined';
+import CameraAltOutlinedIcon from '@mui/icons-material/CameraAltOutlined';
 import { useLanguage } from '../i18n/LanguageContext';
 import { formatVnd } from '../data/events';
+import { uploadToCloudinary } from '../api/cloudinary';
 import { authApi } from '../api/auth';
+
 import MyTicketsPage from './MyTicketsPage';
 
 export default function AccountPage({
@@ -66,7 +68,9 @@ export default function AccountPage({
   const [passwordError, setPasswordError] = useState('');
   const [passwordSuccess, setPasswordSuccess] = useState('');
   const [changingPassword, setChangingPassword] = useState(false);
-  const avatarUrl = profile.avatarUrl || '';
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState(profile.avatarUrl || '');
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     setActiveTab(initialTab);
@@ -78,6 +82,7 @@ export default function AccountPage({
     setPhoneNumber(profile.phoneNumber || '');
     setDob(profile.dob || '');
     setGender(profile.gender || '');
+    setAvatarUrl(profile.avatarUrl || '');
   }, [profile]);
 
   const handleSubmit = async (e) => {
@@ -92,6 +97,7 @@ export default function AccountPage({
         phoneNumber: phoneNumber.trim(),
         dob,
         gender,
+        avatarUrl,
       });
       if (savedProfile) {
         setFullName(savedProfile.fullName || '');
@@ -425,6 +431,49 @@ export default function AccountPage({
                     >
                       {initials}
                     </Avatar>
+                    <input
+                      type="file"
+                      ref={fileInputRef}
+                      style={{ display: 'none' }}
+                      accept="image/*"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (file) {
+                          setUploadingAvatar(true);
+                          setProfileError('');
+                          try {
+                            const secureUrl = await uploadToCloudinary(file);
+                            setAvatarUrl(secureUrl);
+                          } catch (err) {
+                            setProfileError(err.message || 'Không thể tải ảnh lên Cloudinary.');
+                          } finally {
+                            setUploadingAvatar(false);
+                          }
+                        }
+                      }}
+                    />
+                    <Button
+                      variant="contained"
+                      size="small"
+                      onClick={() => fileInputRef.current?.click()}
+                      sx={{
+                        position: 'absolute',
+                        bottom: 0,
+                        right: 0,
+                        minWidth: 32,
+                        width: 32,
+                        height: 32,
+                        borderRadius: '50%',
+                        bgcolor: '#2dc275',
+                        color: '#fff',
+                        p: 0,
+                        boxShadow: '0 2px 8px rgba(0,0,0,0.3)',
+                        '&:hover': { bgcolor: '#249c5e' },
+                      }}
+                      title={t.uploadAvatar || 'Tải lên ảnh đại diện'}
+                    >
+                      <CameraAltOutlinedIcon sx={{ fontSize: 16 }} />
+                    </Button>
                   </Box>
                 </Box>
 
@@ -441,12 +490,13 @@ export default function AccountPage({
 
                 <Typography
                   variant="caption"
-                  color="#a1a1aa"
+                  color="#2dc275"
                   textAlign="center"
                   display="block"
                   mb={2}
+                  fontWeight={500}
                 >
-                  {t.avatarUploadDeferred}
+                  {t.avatarUploadReady || 'Bấm vào biểu tượng máy ảnh trên avatar để chọn ảnh tải lên.'}
                 </Typography>
 
                 {profileError && <Alert severity="error" sx={{ mb: 2 }}>{profileError}</Alert>}
@@ -624,7 +674,7 @@ export default function AccountPage({
                     variant="contained"
                     fullWidth
                     size="large"
-                    disabled={savingProfile}
+                    disabled={savingProfile || uploadingAvatar}
                     sx={{
                       mt: 1,
                       py: 1.25,

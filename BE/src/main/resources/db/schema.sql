@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS users (
     phone_country_code VARCHAR(5)  NULL,
     date_of_birth     DATE         NULL,
     gender            VARCHAR(20)  NULL,
+    avatar_url        VARCHAR(500) NULL,
     role              VARCHAR(20)  NOT NULL DEFAULT 'ROLE_USER',
     registration_date DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (user_id),

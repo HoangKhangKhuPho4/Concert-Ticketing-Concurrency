@@ -35,10 +35,11 @@ class UpdateProfileRequestTest {
                 "+84",
                 "0912345678",
                 LocalDate.of(1998, 1, 1),
-                "male");
+                "male",
+                null);
 
         assertTrue(validator.validate(request).isEmpty());
-        assertTrue(validator.validate(new UpdateProfileRequest("Khang", "+84", null, null, null)).isEmpty());
+        assertTrue(validator.validate(new UpdateProfileRequest("Khang", "+84", null, null, null, null)).isEmpty());
     }
 
     @Test
@@ -48,7 +49,8 @@ class UpdateProfileRequestTest {
                 "84",
                 "phone",
                 LocalDate.now().plusDays(1),
-                "unknown");
+                "unknown",
+                null);
 
         assertFalse(validator.validate(request).isEmpty());
     }

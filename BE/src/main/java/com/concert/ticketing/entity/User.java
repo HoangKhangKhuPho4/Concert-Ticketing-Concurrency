@@ -41,6 +41,9 @@ public class User {
     @Column(length = 20)
     private String gender;
 
+    @Column(name = "avatar_url", length = 500)
+    private String avatarUrl;
+
     @Column(nullable = false, length = 20)
     private String role;
 

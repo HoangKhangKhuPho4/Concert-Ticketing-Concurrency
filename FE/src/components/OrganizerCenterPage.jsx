@@ -432,20 +432,25 @@ export default function OrganizerCenterPage({
                               {ev.date} · {ev.venue}
                             </Typography>
                           </Box>
-                          <Stack direction="row" spacing={1.5} alignItems="center">
-                            <Typography fontWeight={700} color="#2dc275">
-                              {formatVnd(ev.price)}
-                            </Typography>
-                            <Chip
-                              label={`${ev.soldCount} vé đã bán`}
+                            <Button
+                              variant="outlined"
                               size="small"
+                              startIcon={<QrCode2Icon />}
                               sx={{
-                                bgcolor: 'rgba(45,194,117,0.16)',
                                 color: '#2dc275',
+                                borderColor: 'rgba(45,194,117,0.4)',
+                                borderRadius: '8px',
+                                textTransform: 'none',
                                 fontWeight: 600,
+                                '&:hover': {
+                                  borderColor: '#2dc275',
+                                  bgcolor: 'rgba(45,194,117,0.08)',
+                                },
                               }}
-                            />
-                          </Stack>
+                              onClick={() => alert(`Mở giao diện Quản lý Check-in & Quét vé QR cho sự kiện: ${ev.title}`)}
+                            >
+                              Check-in / QR
+                            </Button>
                         </Card>
                       ))}
                     </Stack>

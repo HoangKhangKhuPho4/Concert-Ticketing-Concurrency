@@ -56,6 +56,8 @@ jobs:
             git pull origin main
             # Lệnh cập nhật file .env tự động
             sed -i 's|^APP_FRONTEND_ORIGIN=.*|APP_FRONTEND_ORIGIN=${{ secrets.APP_FRONTEND_ORIGIN }}|' .env || echo "APP_FRONTEND_ORIGIN=${{ secrets.APP_FRONTEND_ORIGIN }}" >> .env
+            sed -i 's|^VITE_CLOUDINARY_CLOUD_NAME=.*|VITE_CLOUDINARY_CLOUD_NAME=${{ secrets.VITE_CLOUDINARY_CLOUD_NAME }}|' .env || echo "VITE_CLOUDINARY_CLOUD_NAME=${{ secrets.VITE_CLOUDINARY_CLOUD_NAME }}" >> .env
+            sed -i 's|^VITE_CLOUDINARY_UPLOAD_PRESET=.*|VITE_CLOUDINARY_UPLOAD_PRESET=${{ secrets.VITE_CLOUDINARY_UPLOAD_PRESET }}|' .env || echo "VITE_CLOUDINARY_UPLOAD_PRESET=${{ secrets.VITE_CLOUDINARY_UPLOAD_PRESET }}" >> .env
             docker compose up -d --build --remove-orphans
             docker compose restart nginx
             docker image prune -f

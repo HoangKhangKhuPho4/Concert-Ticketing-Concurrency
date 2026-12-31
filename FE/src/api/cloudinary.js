@@ -1,24 +1,11 @@
 export async function uploadToCloudinary(file) {
-  if (!file) {
-    throw new Error('Chưa chọn file ảnh.');
-  }
-
-  // Validate file type
-  if (!file.type.startsWith('image/')) {
-    throw new Error('Chỉ chấp nhận file định dạng hình ảnh (PNG, JPG, JPEG, WEBP...).');
-  }
-
-  // Validate file size (max 5MB)
-  const maxSize = 5 * 1024 * 1024;
-  if (file.size > maxSize) {
-    throw new Error('Kích thước ảnh quá lớn. Vui lòng chọn ảnh nhỏ hơn 5MB.');
-  }
-
   const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
   const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
 
-  if (!cloudName || !uploadPreset || cloudName === 'your_cloud_name') {
-    throw new Error('Chưa cấu hình Cloud Name hoặc Upload Preset trong file .env');
+  // Debug bằng Alert để thấy tận mắt trên Server
+  if (!cloudName || !uploadPreset) {
+     alert(`LỖI CONFIG: CloudName=${cloudName}, Preset=${uploadPreset}`);
+     throw new Error(`Cấu hình Cloudinary bị thiếu.`);
   }
 
   const formData = new FormData();
@@ -35,7 +22,8 @@ export async function uploadToCloudinary(file) {
 
   const data = await response.json();
   if (!response.ok) {
-    throw new Error(data.error?.message || 'Không thể tải ảnh lên Cloudinary.');
+    alert(`LỖI CLOUDINARY: ${data.error?.message}`);
+    throw new Error(data.error?.message || 'Lỗi upload Cloudinary');
   }
 
   return data.secure_url;

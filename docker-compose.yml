@@ -124,6 +124,9 @@ services:
     build:
       context: ./FE
       dockerfile: Dockerfile
+      args:
+        - VITE_CLOUDINARY_CLOUD_NAME=${VITE_CLOUDINARY_CLOUD_NAME}
+        - VITE_CLOUDINARY_UPLOAD_PRESET=${VITE_CLOUDINARY_UPLOAD_PRESET}
     restart: unless-stopped
     networks:
       - ticketflow-net
